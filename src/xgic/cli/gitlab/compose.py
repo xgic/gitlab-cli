@@ -10,6 +10,10 @@ from dataclasses import dataclass
 from xgic.cli.gitlab.config import GitLabOpsConfig
 
 
+class ComposeError(RuntimeError):
+    """``docker compose`` exited before it listed services."""
+
+
 @dataclass
 class ComposeRunner:
     """Run ``docker compose`` against the configured project."""
@@ -55,7 +59,10 @@ class ComposeRunner:
         except FileNotFoundError:
             return []
         if result.returncode != 0:
-            return []
+            detail = (result.stderr or result.stdout or "").strip()
+            raise ComposeError(
+                detail or f"docker compose ps failed (exit {result.returncode})"
+            )
         return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
     def exec_service(

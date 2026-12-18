@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from xgic.cli.gitlab.compose import ComposeRunner
+from xgic.cli.gitlab.compose import ComposeError, ComposeRunner
 from xgic.cli.gitlab.config import resolve_config
 from xgic.cli.gitlab.manifest import ManifestError
 from xgic.cli.gitlab.settings import ConfigError
@@ -51,7 +51,13 @@ def run_health(args: argparse.Namespace) -> int:
         )
         return _emit(args, report, exit_code=1)
 
-    running = runner.running_services()
+    try:
+        running = runner.running_services()
+    except ComposeError as exc:
+        report["checks"].append(
+            {"name": "compose_ps", "ok": False, "detail": str(exc)}
+        )
+        return _emit(args, report, exit_code=1)
     report["running_services"] = running
     report["checks"].append(
         {
