@@ -15,7 +15,7 @@ from xgic.cli.gitlab.archive import (
     LandingPair,
     sha256_file,
 )
-from xgic.cli.gitlab.compose import ComposeRunner
+from xgic.cli.gitlab.compose import ComposeError, ComposeRunner
 from xgic.cli.gitlab.config import resolve_config
 from xgic.cli.gitlab.manifest import BackupManifest, ManifestError, split_members
 from xgic.cli.gitlab.settings import ConfigError
@@ -59,7 +59,11 @@ def run_backup(args: argparse.Namespace) -> int:
         report["detail"] = "docker CLI not found on PATH"
         return _emit(args, report, 1)
 
-    running = runner.running_services()
+    try:
+        running = runner.running_services()
+    except ComposeError as exc:
+        report["detail"] = str(exc)
+        return _emit(args, report, 1)
     if cfg.gitlab_service not in running:
         report["detail"] = (
             f"service {cfg.gitlab_service!r} is not running "
